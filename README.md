@@ -1,4 +1,4 @@
-# Code for Domain Adapted Power Curve for Across Wind Farm Applications
+# Code for Domain-Adapted Power Curve for Cross-Farm Applications
 
 ## Datasets
 
@@ -45,7 +45,7 @@ Transfer learning (WD-based, K=7):
 - thinnedSV (R)
 - thinned twinGP (R) — computed as part of `Table1.R` / `Table1_dfp.R` (WD metric)
 - ANN (Python)
-- XGBoost (R)
+- XGBoost (Python)
 
 Geographic-neighbor transfer (K=7):
 - ANN (Python)
@@ -73,6 +73,10 @@ We do not provide code for **STGP** or the **BHM (Bayesian Hierarchical Model)**
 
 Both STGP and BHM values are hardcoded as constants at the top of `compile_results.py` (see `HARDCODED_VALUES`). Edit those constants directly if the source numbers are updated.
 
+### Note on Table 1
+
+The ALE feature importance scores and weights in Table 1 are taken from the STGP paper: https://www.tandfonline.com/doi/full/10.1080/00401706.2026.2705589. They are not reproduced in this repository.
+
 
 ## Repository Structure
 
@@ -91,12 +95,12 @@ For example:
 The repository is organized as follows:
 
 ```
-STGP-Terrain-Aware-Power-Curve/
+Domain-Adapted-PC/
 │
 ├── data/
 │   ├── Turbine_i_2017.csv
 │   ├── Turbine_i_2018.csv
-│   ├── terrain_features.csv
+│   ├── weightedTerrainData.csv
 │   ├── location.csv
 │   └── processed_data/
 │
@@ -108,7 +112,7 @@ STGP-Terrain-Aware-Power-Curve/
 │
 ├── code/
 │   │
-│   ├── k_selection_plot.py
+│   ├── k_selection_plot.py            # Figure 5: bias-variance K selection
 │   ├── matching.py
 │   ├── matching_dfp.py
 │   │
@@ -120,8 +124,8 @@ STGP-Terrain-Aware-Power-Curve/
 │   ├── Table2_TF_thinned_SV_dfp.R
 │   ├── Table2_TF_ANN.py
 │   ├── Table2_TF_ANN_dfp.py
-│   ├── Table2_TF_XGBoost.R
-│   ├── Table2_TF_XGBoost_dfp.R
+│   ├── Table2_TF_XGBoost.py
+│   ├── Table2_TF_XGBoost_dfp.py
 │   │
 │   ├── G_thinned_twinGP.R
 │   ├── G_thinned_twinGP_dfp.R
@@ -131,7 +135,7 @@ STGP-Terrain-Aware-Power-Curve/
 │   ├── Table2_G_rf_dfp.R
 │   ├── Table2_G_SVR.R
 │   ├── Table2_G_SVR_dfp.R
-│   ├── Table2_G_XGBoost.R            
+│   ├── Table2_G_XGBoost.R
 │   ├── Table2_G_XGBoost_dfp.R
 │   │
 │   ├── P_thinned_twinGP.R
@@ -143,8 +147,8 @@ STGP-Terrain-Aware-Power-Curve/
 │   ├── Table2_P_binning.R
 │   ├── Table2_P_binning_dfp.R
 │   │
-│   ├── Figure5_twingp.R               # K=2..10 sweep, thinned twinGP, ensemble vs. concat
-│   └── Figure5_ann.py                 # K=2..10 sweep, ANN, ensemble vs. concat
+│   ├── Figure5_twingp.R               # Figure 6: K=2..10 sweep, thinned twinGP, ensemble vs. concat
+│   └── Figure5_ann.py                 # Figure 6: K=2..10 sweep, ANN, ensemble vs. concat
 │
 ├── results/
 │   ├── final_results.csv
@@ -184,32 +188,35 @@ The process to reproduce the tables in the paper is straightforward. Follow the 
 
 3. Inside this folder, hold **Shift**, right-click, and select **Open PowerShell window here**.
 
-4. To reproduce **Table 2** and **Table 3** (LOTO experiments), run:
-   ```
+4. To reproduce **Table 2**, **Table 3**, and **Figure 6** (LOTO experiments), run:
+```
    .\run_all_loto.bat
-   ```
+```
 
 5. To reproduce **Table 4** (distant farm planning / DFP experiment), run:
-   ```
+```
    .\run_all_dfp.bat
-   ```
+```
    This only runs the Transfer learning (TF) and Geographic-neighbor (G) groups; the Pooled (P) group is skipped, since it is not part of the DFP table.
 
 6. After each script finishes running, its results are written to `results/intermediate/`.
 
 7. Once you have finished running the scripts you need, run:
-   ```
+```
    python compile_results.py
-   ```
+```
    to produce the summarized, paper-formatted tables. The combined output is stored in `results/final_results.csv`, and one clean CSV per table is also written (`final_results_Table2_Metrics_LOTO.csv`, `final_results_Table3_LOTO.csv`, `final_results_Table4_DFP.csv`).
+
+8. To reproduce **Figure 5** (bias-variance K selection), run:
+```
+   python code/k_selection_plot.py data/processed_data/matching_weighted_ks.csv curve_avg.pdf
+```
 
 If you only want to run a subset of the methods, you can comment out the corresponding method blocks in `run_all_loto.bat` / `run_all_dfp.bat`. `compile_results.py` will simply leave the corresponding RMSE/gap cells blank (NaN) for any method that hasn't been run yet.
 
 ## Runtime Summary for the Tables
 
-**Note:** Several scripts have been substantially rewritten since these runtimes were last measured (e.g., the ANN scripts now use Keras/TensorFlow instead of scikit-learn, and the twinGP scripts were restructured into standalone `G_thinned_twinGP.R` / `P_thinned_twinGP.R` files). Runtimes for those updated scripts are left blank below until re-measured; all other entries reflect the original measurements.
-
-Matching takes 40 minutes. The runtime for **Table 2** is approximately **49 hours**.  The runtime for **Figure 5** is approximately **115 hours**.
+Matching takes 40 minutes. The runtime for **Table 2** is approximately **49 hours**. The runtime for **Figure 6** is approximately **115 hours**.
 
 ### Table 3
 
@@ -218,7 +225,7 @@ Method | Runtime
 TF_thinned_SV | 3 hours
 TF_thinned_twinGP | already computed in Table 2
 TF_ANN | 4 hours
-TF_XGBoost |  1 minute
+TF_XGBoost | 1 minute
 G_ANN | 4 hours
 G_thinned_twinGP | 12 hours
 G_SVR | 1 hour
@@ -229,7 +236,7 @@ P_thinned_twinGP | 36 hours
 P_XGBoost | 1 minute
 P_GNN | 1.5 hours
 P_Binning | 1 minute
-**Total** |
+**Total** | **~103 hours**
 
 ### Table 4
 
@@ -238,13 +245,13 @@ Method | Runtime
 TF_thinned_SV | 29 hours
 TF_thinned_twinGP | already computed in Table 2
 TF_ANN | 25 minutes
-TF_XGBoost |  2 minutes
+TF_XGBoost | 2 minutes
 G_ANN | 30 minutes
 G_thinned_twinGP | 2 hours
 G_SVR | 14 hours
 G_XGBoost | 2 minutes
 G_random_forest | 15 minutes
-**Total** |
+**Total** | **~46 hours**
 
 ### Total Runtime
 
